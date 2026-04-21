@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -37,7 +37,7 @@ namespace WindowsFormsApp3
             }
         }
 
-        public void MainForm_Load(object sender, EventArgs e) 
+        public void MainForm_Load(object sender, EventArgs e)
         {
             SqlConnection conn = new SqlConnection(connection);
             conn.Open();
@@ -50,7 +50,7 @@ namespace WindowsFormsApp3
             {
                 UserControl1 userControl = new UserControl1();
                 userControl.CarId = Convert.ToInt32(reader["id"]); // сохраняем id в карточку
-                userControl.Click += UserControl_Click; 
+                userControl.Click += UserControl_Click;
 
                 string photoValue = reader["photo"] != DBNull.Value ? reader["photo"].ToString() : string.Empty; // проверка на NULL (почему то работает криво)
 
@@ -160,9 +160,10 @@ namespace WindowsFormsApp3
         private void button1_Click(object sender, EventArgs e)
         {
             AddEditForms.AddProductForm addForm = new AddEditForms.AddProductForm();
-            if (addForm.ShowDialog() == DialogResult.OK) //если успешно добавили
+            if (addForm.ShowDialog() == DialogResult.OK)
             {
-                MainForm_Load(sender, e); //то обновляем список
+                flowLayoutPanel1.Controls.Clear(); // очищаем
+                MainForm_Load(sender, e);
             }
         }
 
@@ -182,6 +183,7 @@ namespace WindowsFormsApp3
             cmd.ExecuteNonQuery();
             con.Close();
 
+            flowLayoutPanel1.Controls.Clear(); // очищаем панель перед обновлением
             MainForm_Load(sender, e);
             MessageBox.Show("Удалено");
         }
@@ -195,8 +197,9 @@ namespace WindowsFormsApp3
             }
 
             EditsProductForm editForm = new EditsProductForm(flowLayoutPanel1, selectedCarId);
-            if (editForm.ShowDialog() == DialogResult.OK) //если успешно отредактировали то обновляем список
+            if (editForm.ShowDialog() == DialogResult.OK)
             {
+                flowLayoutPanel1.Controls.Clear(); // очищаем
                 MainForm_Load(sender, e);
             }
         }
