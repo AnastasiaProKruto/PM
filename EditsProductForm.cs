@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -14,19 +14,63 @@ namespace WindowsFormsApp3.AddEditForms
     public partial class EditsProductForm : Form
     {
         public string connection = @"Data Source=(LocalDB)\MSSQLLocalDB; Initial Catalog=Car1; Integrated Security=true";
-        private FlowLayoutPanel panel; // ссылка на панель главной формы я в видео подсмотрела
-        private int carId; // id редактируемой машины
+        private FlowLayoutPanel panel;
+        private int carId;
+        private int savedBrandId;
+        private int savedColorId;
 
         public EditsProductForm(FlowLayoutPanel flowPanel, int id)
         {
             InitializeComponent();
-            panel = flowPanel; // сохраняем панель
-            carId = id; // сохраняем id
+            panel = flowPanel;
+            carId = id;
         }
 
         private void EditsProductForm_Load(object sender, EventArgs e)
         {
-            // загружаем данные машины по id
+            LoadBrands();
+            LoadColors();
+            LoadCarData();
+        }
+
+        private void LoadBrands()
+        {
+            SqlConnection con = new SqlConnection(connection);
+            con.Open();
+            string query = "SELECT id, name FROM brand";
+            SqlCommand cmd = new SqlCommand(query, con);
+            SqlDataReader reader = cmd.ExecuteReader();
+
+            DataTable dt = new DataTable();
+            dt.Load(reader);
+
+            brandComboBox.DataSource = dt;
+            brandComboBox.DisplayMember = "name";
+            brandComboBox.ValueMember = "id";
+
+            con.Close();
+        }
+
+        private void LoadColors()
+        {
+            SqlConnection con = new SqlConnection(connection);
+            con.Open();
+            string query = "SELECT id, name FROM color";
+            SqlCommand cmd = new SqlCommand(query, con);
+            SqlDataReader reader = cmd.ExecuteReader();
+
+            DataTable dt = new DataTable();
+            dt.Load(reader);
+
+            colorComboBox.DataSource = dt;
+            colorComboBox.DisplayMember = "name";
+            colorComboBox.ValueMember = "id";
+
+            con.Close();
+        }
+
+        private void LoadCarData()
+        {
             SqlConnection con = new SqlConnection(connection);
             con.Open();
             string query = "SELECT model, price, description, article, brandid, colorid FROM car WHERE id = @id";
@@ -40,16 +84,22 @@ namespace WindowsFormsApp3.AddEditForms
                 pricetextBox.Text = reader["price"].ToString();
                 descriptiontextBox.Text = reader["description"].ToString();
                 articletextBox.Text = reader["article"].ToString();
-                brandComboBox.SelectedValue = reader["brandid"];
-                colorComboBox.SelectedValue = reader["colorid"];
+                savedBrandId = Convert.ToInt32(reader["brandid"]);
+                savedColorId = Convert.ToInt32(reader["colorid"]);
             }
             con.Close();
+
+            this.BeginInvoke((MethodInvoker)delegate // устанавливаем значения ПОСЛЕ загрузки списков
+            {
+                brandComboBox.SelectedValue = savedBrandId;
+                colorComboBox.SelectedValue = savedColorId;
+            });
         }
 
         private void saveButton_Click(object sender, EventArgs e)
         {
             decimal price;
-            if (!decimal.TryParse(pricetextBox.Text, out price)) //проверка цены
+            if (!decimal.TryParse(pricetextBox.Text, out price))
             {
                 MessageBox.Show("Введите корректную цену");
                 return;
@@ -67,12 +117,19 @@ namespace WindowsFormsApp3.AddEditForms
             cmd.Parameters.AddWithValue("@brandid", brandComboBox.SelectedValue);
             cmd.Parameters.AddWithValue("@colorid", colorComboBox.SelectedValue);
 
-            cmd.ExecuteNonQuery(); //выполняем обновление
+            int rows = cmd.ExecuteNonQuery();
             con.Close();
 
-            MessageBox.Show("Данные обновлены");
-            this.DialogResult = DialogResult.OK;  //сообщаем главной форме что было изменение
-            this.Close();
+            if (rows > 0)
+            {
+                MessageBox.Show("Данные обновлены");
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+            else
+            {
+                MessageBox.Show("Ошибка при обновлении");
+            }
         }
     }
 }
